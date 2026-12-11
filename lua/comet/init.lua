@@ -1,5 +1,6 @@
 local config = require("comet.config")
 local events = require("comet.ui.events")
+local filter = require("comet.filter")
 local render = require("comet.ui.render")
 local state = require("comet.state")
 local window = require("comet.ui.window")
@@ -35,6 +36,14 @@ M.open = function(commands, opts)
 
   -- Initialize Core State
   state.init(commands, resolved_opts, { list_h = list_h })
+
+  -- A reopen keeps the query, not the list: the commands of this call can
+  -- differ, and the actions of an earlier call must not run. The root query
+  -- of a restored nested page is the saved query of its first page.
+  local S = state.get()
+  local root_query = S.sub_stack[1] and S.sub_stack[1].saved_query
+    or S.last_query
+  filter.filter_commands(root_query)
 
   -- Build Windows and Map Buffers
   window.create_layout(total_w, total_h)

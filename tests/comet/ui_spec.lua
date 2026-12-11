@@ -137,3 +137,111 @@ describe("comet floating UI", function()
     end))
   end)
 end)
+
+---@param names string[]
+---@param ran string[] receives the name of each action that runs
+---@return CometCommand[]
+local function command_list(names, ran)
+  return vim.tbl_map(function(name)
+    return {
+      name = name,
+      action = function()
+        table.insert(ran, name)
+      end,
+    }
+  end, names)
+end
+
+---@param commands_ CometCommand[]
+---@param insert_mode boolean
+---@param session_id string
+local function reopen(commands_, insert_mode, session_id)
+  window.close()
+  comet.open(commands_, { session_id = session_id, insert_mode = insert_mode })
+  if insert_mode then
+    -- A terminal sends this after startinsert. A headless editor does not.
+    api.nvim_exec_autocmds("TextChangedI", { buffer = state.get().input_buf })
+  end
+end
+
+describe("comet reopen", function()
+  before_each(function()
+    state.persisted_states, state.running_tasks = {}, {}
+  end)
+
+  after_each(function()
+    if state.is_open() then
+      window.close()
+    end
+    vim.cmd("stopinsert")
+  end)
+
+  it("restores the query and the selection in insert mode", function()
+    local ran = {}
+    local list = command_list({ "Status", "Stage files", "Log" }, ran)
+    comet.open(list, { session_id = "reopen-query", insert_mode = true })
+    type_query("sta")
+    press(state.get().input_buf, "i", "<C-j>")
+
+    reopen(list, true, "reopen-query")
+
+    local S = state.get()
+    local input = api.nvim_buf_get_lines(S.input_buf, 0, 1, false)[1]
+    assert.are.equal(S.prompt .. "sta", input)
+    assert.are.equal("sta", S.last_query)
+    local rows = table.concat(list_lines(), "\n")
+    assert.is_truthy(rows:find("Stage files", 1, true))
+    assert.is_falsy(rows:find("Log", 1, true))
+    assert.are.equal(2, S.selected)
+  end)
+
+  for _, insert_mode in ipairs({ false, true }) do
+    it(
+      ("lists the commands of the reopening call (insert_mode = %s)"):format(
+        tostring(insert_mode)
+      ),
+      function()
+        local ran = {}
+        local session_id = "reopen-list-" .. tostring(insert_mode)
+        comet.open(
+          command_list({ "Old one", "Old two" }, ran),
+          { session_id = session_id, insert_mode = insert_mode }
+        )
+
+        reopen(
+          command_list({ "New one", "New two" }, ran),
+          insert_mode,
+          session_id
+        )
+
+        local rows = table.concat(list_lines(), "\n")
+        assert.is_truthy(rows:find("New one", 1, true))
+        assert.is_truthy(rows:find("New two", 1, true))
+        assert.is_falsy(rows:find("Old", 1, true))
+        press(state.get().input_buf, insert_mode and "i" or "n", "<CR>")
+        assert.are.same({ "New one" }, ran)
+      end
+    )
+  end
+
+  it("filters the commands of the reopening call by the kept query", function()
+    local ran = {}
+    comet.open(
+      command_list({ "Old one", "Old two" }, ran),
+      { session_id = "reopen-filter", insert_mode = true }
+    )
+    type_query("t")
+
+    reopen(
+      command_list({ "New one", "New two", "New three" }, ran),
+      true,
+      "reopen-filter"
+    )
+
+    local rows = table.concat(list_lines(), "\n")
+    assert.is_truthy(rows:find("New two", 1, true))
+    assert.is_truthy(rows:find("New three", 1, true))
+    assert.is_falsy(rows:find("one", 1, true))
+    assert.is_falsy(rows:find("Old", 1, true))
+  end)
+end)

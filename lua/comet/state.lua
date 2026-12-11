@@ -185,7 +185,6 @@ M.init = function(commands, opts, layout_opts)
   if S.remember_page and p_state then
     S.sub_stack = vim.deepcopy(p_state.sub_stack)
     S.selected = p_state.selected
-    S.filtered = vim.deepcopy(p_state.filtered)
     S.last_query = p_state.last_query
     S.current_page_key = p_state.current_page_key
   end

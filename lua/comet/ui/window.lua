@@ -136,7 +136,6 @@ M.close = function()
     state.persisted_states[S.session_id] = {
       sub_stack = vim.deepcopy(S.sub_stack),
       selected = S.selected,
-      filtered = vim.deepcopy(S.filtered),
       last_query = S.last_query,
       current_page_key = S.current_page_key,
     }
@@ -262,6 +261,9 @@ M.create_layout = function(w_total, h_total)
 
   open_windows(S, geo, input_title)
   style_windows(S)
+  if S.last_query ~= "" then
+    M.put_input_query(S.last_query)
+  end
 end
 
 --- Remove the typed query from the input and return the saved query.

@@ -88,6 +88,11 @@ local function on_query_changed(S)
   end
   local line = api.nvim_get_current_line()
   local query = line:sub(#S.prompt + 1)
+  -- The first TextChangedI after startinsert reports the restored query.
+  -- Filtering again would reset the restored selection to row 1.
+  if query == S.last_query then
+    return
+  end
   S.last_query = query
 
   if state.current_sub() then
