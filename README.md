@@ -4,6 +4,8 @@ A two-panel command palette for Neovim: search actions on the left, keep each ac
 
 [![Validate](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml?query=branch%3Amain) [![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io/) [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
+![The palette runs git status, stages two marked files and keeps its query and output when it opens again; the shell then shows the staged files](docs/images/demo.gif)
+
 comet.nvim suits project commands and interactive local jobs that need a small UI and persistent output.
 It has no runtime plugin dependencies.
 It registers no user command; your configuration opens it.
