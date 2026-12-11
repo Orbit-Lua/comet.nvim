@@ -4,6 +4,7 @@ A two-panel command palette for Neovim: search actions on the left, keep each ac
 
 [![Validate](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml?query=branch%3Amain)
 [![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io/)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 comet.nvim suits project commands and interactive local jobs that need a small UI and persistent output.
 It has no runtime plugin dependencies.
@@ -159,4 +160,6 @@ Run `:checkhealth comet` to check Neovim compatibility.
 
 ## License
 
-[GPL-3.0](LICENSE)
+Copyright (C) 2026 abner.
+
+comet.nvim is free software under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See [LICENSE](LICENSE).
