@@ -4,10 +4,14 @@ local state = require("comet.state")
 local api = vim.api
 local M = {}
 
+-- U+2713 and U+2717 are the Unicode check and failure marks. Nerd Fonts lack
+-- U+2717, so plugins that follow Nerd Fonts print U+F00C and U+F00D instead.
 local OUT_HL_PATTERNS = {
   { pat = "^%$ ", line_hl = "Comment" },
   { pat = "✓", line_hl = "DiagnosticOk" },
+  { pat = "", line_hl = "DiagnosticOk" },
   { pat = "✗", line_hl = "DiagnosticError" },
+  { pat = "", line_hl = "DiagnosticError" },
   { pat = "Build succeeded", line_hl = "DiagnosticOk" },
   { pat = "Build FAILED", line_hl = "DiagnosticError" },
   { pat = "[Ww]arning%s", line_hl = "DiagnosticWarn" },
