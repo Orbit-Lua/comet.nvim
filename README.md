@@ -2,9 +2,7 @@
 
 A two-panel command palette for Neovim: search actions on the left, keep each action's output on the right.
 
-[![Validate](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml?query=branch%3Amain)
-[![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io/)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![Validate](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/comet.nvim/actions/workflows/validate.yml?query=branch%3Amain) [![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io/) [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 comet.nvim suits project commands and interactive local jobs that need a small UI and persistent output.
 It has no runtime plugin dependencies.
@@ -47,14 +45,15 @@ end, { desc = "Open project tasks" })
 
 Press `<leader>tt`, then `<CR>` on **Say hello**.
 The right panel shows `Hello from Comet`.
-Open the same session again to close the palette.
+A call to `open()` with the `session_id` of the open palette closes it.
+The palette starts in insert mode, so press `<C-l>` first: `<leader>tt` then closes the palette from the output panel.
 Give each workspace its own `session_id` to keep its pages, tasks and output apart.
 
 ## Features
 
-- Fuzzy filtering of root actions and submenu items, including item descriptions.
+- A filter without case on the names and descriptions of root actions and submenu items. It matches the typed text as a substring.
 - Nested selection pages with optional `<Tab>` multi-select.
-- One output buffer for each page, and a remembered page, selection and query for each session.
+- One output buffer for each page, and a remembered page, selection and query for each session. A reopen lists the commands of that call.
 - Async job status, `<C-c>` cancellation, and line input for interactive jobs.
 - List updates through `ctx:update(items)`. Comet ignores an update from a page that is no longer visible.
 - Icons for each item, and an optional session `default_icon` for items without one.
@@ -84,17 +83,24 @@ Each root command has a `name` and an `action(ctx)` callback.
 | --- | --- |
 | `ctx:append(line)` / `ctx:write(lines)` | Append a line, or a string or list of lines, to this page's output. |
 | `ctx:clear()` | Clear this page's output. |
-| `ctx:select(items, opts)` | Open a nested selection page. Set `multi_select = true` to pass a list of marked items to the callback. |
+| `ctx:select(items, opts)` | Open a nested selection page. `opts` holds `title`, `on_select`, `multi_select` and `on_cancel`. |
 | `ctx:update(items)` | Replace the active list. Returns `false` when this context's page is no longer visible. |
 | `ctx:start_async_task(job_id, abort_fn?)` | Track a running Neovim job. Comet stops it with `jobstop` by default. |
-| `ctx:terminal(job_id, opts?)` | Accept line input for that job from the output panel. `opts.on_input` can supply another transport. |
+| `ctx:terminal(job_id, opts?)` | Accept line input for that job from the output panel, and focus the panel. See the options below. |
 | `ctx:done(job_id?)` / `ctx:error(job_id?)` | Set the task result. Pass the job ID when a stopped job can finish after a newer one. |
 | `ctx:set_status(status)` | Set the status in the output title. |
 | `ctx:command(opts)` | Open a command-entry page. See below. |
 
 Submenu items are strings, or tables with `name` and optional `desc` and `icon`.
 `ctx:select()` calls `on_select(item, child_ctx)`.
-In multi-select mode, it calls `on_select(items, child_ctx)`.
+With `multi_select = true`, `<Tab>` marks items, and `<CR>` calls `on_select(items, child_ctx)` with the marked items.
+`<Esc>` or `q` on the page calls `on_cancel()`.
+
+| `ctx:terminal` option | Use |
+| --- | --- |
+| `on_input(text)` | Send a line by another transport than `chansend`. |
+| `prompt` | Input prompt. Default `stdin> `. |
+| `abort_fn(job_id, ctx)` | Stop function, when no `ctx:start_async_task()` tracks the job yet. |
 
 For an interactive job:
 
@@ -124,16 +130,50 @@ For an interactive job:
 
 ## Keymaps
 
+The input panel has these keys:
+
+| Key | Mode | Action |
+| --- | --- | --- |
+| `<CR>` | Insert, normal | Run the selected action. |
+| `<C-j>`, `<C-n>` / `<C-k>`, `<C-p>` | Insert, normal | Move down / up through the results. |
+| `<Down>` / `<Up>` | Insert | Move down / up through the results. |
+| `j` / `k` | Normal | Move down / up through the results. |
+| `gg`, `G` | Normal | Jump to the first or last result. |
+| `<Tab>` | Insert, normal | Mark an item on a multi-select page. |
+| `<C-l>` / `<C-h>` | Insert, normal | Focus the output panel / return to the input panel. |
+| `<C-c>` | Insert, normal | Stop the running job of the current page. |
+| `<Esc>` | Insert, normal | Close a submenu, or close the palette. |
+| `q` | Normal | Close a submenu, or close the palette. |
+
+The output panel has these keys, in normal mode:
+
 | Key | Action |
 | --- | --- |
-| `<CR>` | Run the selected action. |
-| `<C-j>`, `<C-n>`, `<Down>` / `<C-k>`, `<C-p>`, `<Up>` | Move through the results. |
-| `gg`, `G` | Jump to the first or last result in normal mode. |
-| `<Tab>` | Mark an item on a multi-select page. |
-| `<C-l>` / `<C-h>` | Focus the output panel / return to the input panel. |
-| `i`, `a` in the output panel | Send a line of input to the active terminal job. |
+| `i`, `a` | Send a line of input to the active terminal job. |
 | `<C-c>` | Stop the running job of the current page. |
-| `<Esc>`, `q` | Leave the output panel, close a submenu, or close the palette. |
+| `<Esc>`, `q`, `<C-h>` | Return to the input panel. |
+
+## Output colors
+
+Comet colors each output line by the first rule that matches it.
+The rules are fixed.
+
+| A line that holds | Color |
+| --- | --- |
+| `$ ` at its start | `Comment` |
+| `✓` or `` | `DiagnosticOk` |
+| `✗` or `` | `DiagnosticError` |
+| `Build succeeded` | `DiagnosticOk` |
+| `Build FAILED` | `DiagnosticError` |
+| `Warning` or `warning`, then white space | `DiagnosticWarn` |
+| `Abort` or `abort`, then white space | `DiagnosticWarn` |
+| `[Process Terminated by User]` | `DiagnosticWarn` |
+| `Error` or `error`, then white space | `DiagnosticError` |
+| `Restored`, then white space | `DiagnosticOk` |
+| `Passed!` | `DiagnosticOk` |
+| `Failed!` | `DiagnosticError` |
+
+`✓` is U+2713 and `✗` is U+2717. Nerd Fonts lack U+2717, so the rules also match the Nerd Font icons U+F00C and U+F00D.
 
 ## Configuration
 
@@ -163,3 +203,5 @@ Run `:checkhealth comet` to check Neovim compatibility.
 Copyright (C) 2026 abner.
 
 comet.nvim is free software under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See [LICENSE](LICENSE).
+
+To contribute, read [AGENTS.md](AGENTS.md) for the development workflow and the checks.

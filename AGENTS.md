@@ -28,6 +28,7 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Opening the active `session_id` closes the palette. Opening another session switches to it.
 - Output buffers and running tasks belong to one session and page.
 - With `remember_page = true`, a reopen restores the page stack, selection and query.
+- A reopen lists the commands of that call.
 - Accept strings and tables as submenu items.
 - Multi-select uses `<Tab>` and passes a list to `on_select`.
 - `<Esc>` and `q` leave output focus, then close a submenu, then close the root page.
@@ -49,7 +50,7 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Read a context's session through `ctx._state` in context methods. Do not call `state.get()` there.
   - Reason: an old context must not act on a newer session.
 - Keep each change in its owning module. Avoid an unrelated UI or state refactor for a focused fix.
-- Update the option, keymap and context tables in `README.md` when their behavior changes.
+- Update the option, keymap, context and output color tables in `README.md` when their behavior changes.
 - Follow `.stylua.toml` for Lua files.
 - Give public functions LuaDoc types. Declare a class for each known table shape.
 
@@ -75,7 +76,7 @@ Keep project-specific commands and behavior in the consuming plugin.
   2. Push the commit to the default branch.
   3. Wait until the branch pipeline of that commit passes.
   4. Tag that commit with an annotated tag: `git tag -a 1.2.3 -m "Release 1.2.3" <commit>`. Tag a release candidate as `1.2.3-rc.1`.
-  5. Push the tag alone: `git push origin 1.2.3`. The tag pipeline publishes the package and creates the release.
+  5. Push the tag alone: `git push origin 1.2.3`. The tag pipeline creates the release and publishes any package.
 - Push the commit and the tag in separate pushes. Do not use `git push --follow-tags`. One push starts two overlapping pipelines, and a single runner queues the tag pipeline.
 
 ## Tests
@@ -90,10 +91,8 @@ Keep project-specific commands and behavior in the consuming plugin.
   just all
   ```
 
-- `just all` checks formatting, runs Luacheck and runs the specs in `tests/comet/`.
 - Run one spec with `just test-spec tests/comet/<name>_spec.lua`.
 - `make all` rewrites formatting before it runs the same checks.
-- `tests/run.lua` runs each spec in its own Neovim process and reports through telemetry.lua.
 - Each spec child checks its own result. A failed or skipped test, a spec with no tests, or an editor error fails it.
 - Load Plenary from `$COMET_TEST_PLENARY` and telemetry.lua from `$COMET_TEST_TELEMETRY`.
   - Without a variable, the runner uses the lazy.nvim data directory.
@@ -108,18 +107,32 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Apply the test rules to CI checks too.
 - Run the repo's entry points against real inputs or isolated fixtures.
 - Reject duplicate checks, source-text assertions, copied inventories and checks that only prove that a command or file exists.
-- Name each workflow, job and step by its target and its action.
+- Name CI files in kebab-case by purpose, such as `deploy-production.yml`.
+- Keep reserved host filenames, including `.gitlab-ci.yml`.
+- Name workflows in Title Case, such as `Deploy Production`.
+- Keep the repository name out of workflow names.
+- Name the workflow that validates the whole repository by its action alone, such as `Validate`.
+- Name job IDs in snake_case, such as `build_image`.
+- Start each GitHub step name with a verb, such as `Install Dependencies` or `Run Tests`.
+- Preserve proper nouns and code identifiers when applying case.
+- Prefer a specific purpose, such as `deploy-production.yml`, over a vague name, such as `production.yml`.
+- Omit redundant host or artifact words, as in `github-action-build.yml` and `build-workflow.yml`.
+- Name each workflow, job and step by its target and action.
+- Keep job display names unique within the repository.
+- Update dispatch references, dependencies, release gates, required check contexts and badges together when renaming CI artifacts.
 - Propagate command failures.
 - Count a missing prerequisite or skipped required coverage as a failure.
-- Run the checks in branch pipelines only. A tag pipeline builds, smoke-tests and publishes the package, and then creates the release.
+- Run the checks in branch and pull request pipelines, never in tag pipelines. A tag pipeline builds and smoke-tests any package, publishes it, and then creates the release.
 - Start each release job with a check that the tagged commit is on the default branch.
 - Match release jobs to the tag format of the version, such as `/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/`.
 - Protect the release tags. Only protected refs can read the release credentials.
 - A tag pipeline uses the CI config of the tagged commit. Merge a CI change to the default branch before you tag.
 - After you change these rules, audit the repo against them.
 - Validate changes locally. Then verify the required CI on the pushed commit.
+- Set a time limit for each job, such as `timeout-minutes` or `timeout`.
 - Report each uncovered contract and each unavailable check.
 - Run the checks in a workflow on `pull_request` and on `push` to branches.
+- In a workflow with a `paths` filter, include each local action and each reusable workflow that the workflow uses. A change to one of them then starts the workflow.
 - Run the release in a separate workflow on `push` of tags that match `[0-9]+.[0-9]+.[0-9]+`. GitHub tag filters are globs, such as `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-*`.
 - Check out release jobs with `fetch-depth: 0`, so that the ancestry check sees the default branch.
 - Keep release secrets in an environment that allows only the release tags. Protect the tags with a tag ruleset.
@@ -131,6 +144,7 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Keep each doc concise and plain. Each sentence must carry information.
 - Write only standing rules in `AGENTS.md`. A standing rule changes how an agent does later, unrelated tasks.
 - Record a fact about one place or one failure at its source: a code comment, a test, a commit body, an ADR or an issue.
+- Read `docs/demo/README.md` before you change the recorder, its tape or its fixture.
 - Write English docs in US English, to the [ASD-STE100](https://www.asd-ste100.org/) writing rules:
   - Give one instruction in each sentence.
   - Write instructions in the imperative and in the active voice.
