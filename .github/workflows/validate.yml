@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       # Each test dependency is pinned to a commit. telemetry.lua is pinned to
-      # its 0.1.0 release.
+      # its 0.1.1 release.
       - name: Prepare test dependencies
         shell: bash
         run: |
