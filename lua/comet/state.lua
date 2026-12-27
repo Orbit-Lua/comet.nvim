@@ -104,6 +104,11 @@ local M = {}
 ---@type table<string, integer>
 M.output_buf_cache = {}
 
+--- Mark the output buffers that hold output. An empty buffer and a buffer with
+--- one empty line have the same content.
+---@type table<integer, true?>
+M.written = {}
+
 --- Track the last output line of a buffer while its job has not ended it
 ---@type table<integer, CometOpenLine>
 M.open_lines = {}

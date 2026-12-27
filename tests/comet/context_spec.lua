@@ -185,6 +185,18 @@ describe("comet.context writer", function()
     )
   end)
 
+  it("keeps an empty line at the start of a page", function()
+    for _ = 1, 2 do
+      ctx:append("")
+      ctx:append("a")
+      assert.are.same(
+        { "", "a" },
+        vim.api.nvim_buf_get_lines(buffer, 0, -1, false)
+      )
+      ctx:clear()
+    end
+  end)
+
   it("starts a new line after a clear", function()
     local write = ctx:writer()
     write({ "old" })

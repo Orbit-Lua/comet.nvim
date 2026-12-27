@@ -119,17 +119,11 @@ M.update_output_title = function()
   )
 end
 
---- Return the row after the output, which is 0 in an empty buffer.
+--- Return the row after the output, which is 0 before the first output.
 ---@param target_buf integer
 ---@return integer
 local function append_row(target_buf)
-  local count = api.nvim_buf_line_count(target_buf)
-  local first = api.nvim_buf_get_lines(target_buf, 0, 1, false)[1]
-  if count == 1 and first == "" then
-    return 0
-  end
-
-  return count
+  return state.written[target_buf] and api.nvim_buf_line_count(target_buf) or 0
 end
 
 --- Replace the output from a row to its end, color the new lines and scroll.
@@ -140,6 +134,7 @@ local function put_lines(target_buf, row, lines)
   vim.bo[target_buf].modifiable = true
   api.nvim_buf_set_lines(target_buf, row, -1, false, lines)
   vim.bo[target_buf].modifiable = false
+  state.written[target_buf] = true
 
   if not state.is_open() then
     return
@@ -252,6 +247,7 @@ M.out_clear = function(target_buf)
   end
 
   state.open_lines[target_buf] = nil
+  state.written[target_buf] = nil
   vim.bo[target_buf].modifiable = true
   api.nvim_buf_set_lines(target_buf, 0, -1, false, {})
   vim.bo[target_buf].modifiable = false
