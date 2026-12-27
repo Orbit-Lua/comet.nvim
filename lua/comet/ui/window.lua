@@ -227,6 +227,9 @@ local function style_windows(S)
   vim.bo[S.list_buf].buftype = "nofile"
   vim.bo[S.input_buf].buftype = "prompt"
   vim.fn.prompt_setprompt(S.input_buf, S.prompt)
+  -- Neovim 0.11 and older write the prompt only when insert mode starts, and
+  -- they start a second line when the first holds a restored query.
+  api.nvim_buf_set_lines(S.input_buf, 0, -1, false, { S.prompt })
   vim.fn.prompt_setcallback(S.input_buf, function() end)
 end
 
