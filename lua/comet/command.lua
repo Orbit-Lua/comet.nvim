@@ -44,8 +44,6 @@ function M.open(ctx, opts)
   vim.bo[input].undolevels = -1
   if type(opts.initial) == "string" and not opts.initial:find("[\r\n]") then
     window.put_input_query(opts.initial)
-    local S = state.get()
-    api.nvim_win_set_cursor(S.input_win, { 1, #S.prompt + #opts.initial })
   end
   M.update()
 end

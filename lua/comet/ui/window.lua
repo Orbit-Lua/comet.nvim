@@ -283,7 +283,7 @@ M.take_input_query = function()
   return saved
 end
 
---- Replace the typed query in the input.
+--- Replace the typed query in the input and put the cursor behind it.
 ---@param query string
 M.put_input_query = function(query)
   local S = state.get()
@@ -298,6 +298,10 @@ M.put_input_query = function(query)
   if query ~= "" then
     line = api.nvim_buf_get_lines(S.input_buf, 0, 1, false)[1] or S.prompt
     api.nvim_buf_set_text(S.input_buf, 0, #line, 0, #line, { query })
+  end
+  -- In insert mode, text inserted at the cursor leaves the cursor before it.
+  if S.input_win and api.nvim_win_is_valid(S.input_win) then
+    api.nvim_win_set_cursor(S.input_win, { 1, plen + #query })
   end
   S.last_query = query
 end
