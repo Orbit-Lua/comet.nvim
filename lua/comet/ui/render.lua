@@ -107,13 +107,54 @@ M.update_output_title = function()
   )
 end
 
---- Append lines to the target buffer
+--- Return the row after the output, which is 0 in an empty buffer.
+---@param target_buf integer
+---@return integer
+local function append_row(target_buf)
+  local count = api.nvim_buf_line_count(target_buf)
+  local first = api.nvim_buf_get_lines(target_buf, 0, 1, false)[1]
+  if count == 1 and first == "" then
+    return 0
+  end
+
+  return count
+end
+
+--- Replace the output from a row to its end, color the new lines and scroll.
+---@param target_buf integer
+---@param row integer
+---@param lines string[]
+local function put_lines(target_buf, row, lines)
+  vim.bo[target_buf].modifiable = true
+  api.nvim_buf_set_lines(target_buf, row, -1, false, lines)
+  vim.bo[target_buf].modifiable = false
+
+  if not state.is_open() then
+    return
+  end
+
+  local S = state.get()
+  api.nvim_buf_clear_namespace(target_buf, S.out_ns, row, -1)
+  M.highlight_output(target_buf, row, row + #lines)
+
+  if
+    S.output_win
+    and api.nvim_win_is_valid(S.output_win)
+    and api.nvim_win_get_buf(S.output_win) == target_buf
+  then
+    local count = api.nvim_buf_line_count(target_buf)
+    pcall(api.nvim_win_set_cursor, S.output_win, { count, 0 })
+  end
+end
+
+--- Append whole lines to the target buffer, and close its open line.
 ---@param target_buf integer
 ---@param lines string|string[]
 M.out_write = function(target_buf, lines)
   if not (target_buf and api.nvim_buf_is_valid(target_buf)) then
     return
   end
+  state.open_lines[target_buf] = nil
   if type(lines) == "string" then
     lines = vim.split(lines, "\n")
   end
@@ -128,28 +169,64 @@ M.out_write = function(target_buf, lines)
     return
   end
 
-  vim.bo[target_buf].modifiable = true
-  local n = api.nvim_buf_line_count(target_buf)
-  local start = n
-  if n == 1 and api.nvim_buf_get_lines(target_buf, 0, 1, false)[1] == "" then
-    start = 0
+  put_lines(target_buf, append_row(target_buf), to_write)
+end
+
+--- Split the carriage returns from one item of a job chunk. Text after a
+--- carriage return replaces the text before it, as progress output expects.
+---@param item string
+---@return string text Text after the last carriage return that text follows.
+---@return boolean replaces True when that text starts the line again.
+---@return boolean returned True when the item ends with a carriage return.
+local function read_item(item)
+  -- A job reports NUL as "\n", which a buffer line cannot hold.
+  local body, returns = item:gsub("\n", ""):match("^(.-)(\r*)$")
+  local text = body:match(".*\r(.*)$")
+  return text or body, text ~= nil, returns ~= ""
+end
+
+--- Append one chunk of a job's output. The first item continues the line that
+--- this writer left open, and a last item with text leaves its line open.
+---@param target_buf integer
+---@param writer table Identity of the output stream.
+---@param chunk string[] Data of `on_stdout` or `on_stderr` of `jobstart`.
+M.out_stream = function(target_buf, writer, chunk)
+  if not (target_buf and api.nvim_buf_is_valid(target_buf)) then
+    return
   end
-  api.nvim_buf_set_lines(target_buf, start, -1, false, to_write)
-  vim.bo[target_buf].modifiable = false
 
-  if state.is_open() then
-    M.highlight_output(target_buf, start, start + #to_write)
+  local open = state.open_lines[target_buf]
+  if open and open.writer ~= writer then
+    open = nil
+  end
 
-    local S = state.get()
-    if
-      S.output_win
-      and api.nvim_win_is_valid(S.output_win)
-      and api.nvim_win_get_buf(S.output_win) == target_buf
-    then
-      local new_n = api.nvim_buf_line_count(target_buf)
-      pcall(api.nvim_win_set_cursor, S.output_win, { new_n, 0 })
+  local lines, returned = {}, false
+  for index, item in ipairs(chunk) do
+    local text, replaces
+    text, replaces, returned = read_item(item)
+    if index == 1 and open then
+      if text == "" then
+        text, returned = open.text, open.returned or returned
+      elseif not (replaces or open.returned) then
+        text = open.text .. text
+      end
     end
+    lines[index] = text
   end
+
+  local last = lines[#lines]
+  if last == "" then
+    table.remove(lines)
+  end
+  if #lines == 0 then
+    return
+  end
+
+  local row = append_row(target_buf)
+  put_lines(target_buf, open and row - 1 or row, lines)
+  state.open_lines[target_buf] = last ~= ""
+      and { writer = writer, text = last, returned = returned }
+    or nil
 end
 
 --- Clear target buffer
@@ -159,6 +236,7 @@ M.out_clear = function(target_buf)
     return
   end
 
+  state.open_lines[target_buf] = nil
   vim.bo[target_buf].modifiable = true
   api.nvim_buf_set_lines(target_buf, 0, -1, false, {})
   vim.bo[target_buf].modifiable = false

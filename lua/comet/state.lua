@@ -33,6 +33,11 @@
 ---@field input_fn? fun(text: string) Sends a line of input to an interactive task
 ---@field input_prompt? string Prompt for that input
 
+---@class CometOpenLine
+---@field writer table Identity of the output stream that owns the line
+---@field text string Text of the line so far
+---@field returned boolean True when a carriage return ended the last chunk
+
 ---@class SubMenuState
 ---@field all_items CometItem[]
 ---@field items CometItem[]
@@ -90,6 +95,10 @@ local M = {}
 --- Cache output buffers by page title to persist them across opens and depths
 ---@type table<string, integer>
 M.output_buf_cache = {}
+
+--- Track the last output line of a buffer while its job has not ended it
+---@type table<integer, CometOpenLine>
+M.open_lines = {}
 
 --- Track running tasks by page key to manage their lifecycle and UI state
 ---@type table<string, RunningTaskInfo>

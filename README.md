@@ -84,6 +84,7 @@ Each root command has a `name` and an `action(ctx)` callback.
 | Context method | Use |
 | --- | --- |
 | `ctx:append(line)` / `ctx:write(lines)` | Append a line, or a string or list of lines, to this page's output. |
+| `ctx:writer()` | Return a function for the `on_stdout` or `on_stderr` data of one job. It joins a line that chunks split. See below. |
 | `ctx:clear()` | Clear this page's output. |
 | `ctx:select(items, opts)` | Open a nested selection page. `opts` holds `title`, `on_select`, `multi_select` and `on_cancel`. |
 | `ctx:update(items)` | Replace the active list. Returns `false` when this context's page is no longer visible. |
@@ -109,6 +110,25 @@ For an interactive job:
 1. Start the job with `vim.fn.jobstart`.
 2. Call `ctx:start_async_task(job_id)`, then `ctx:terminal(job_id)`.
 3. Focus the output panel and press `i` or `a` to send a line to the job.
+
+Create one writer for each stream of a job:
+
+```lua
+local out, err = ctx:writer(), ctx:writer()
+local job_id = vim.fn.jobstart({ "make" }, {
+  on_stdout = function(_, data)
+    out(data)
+  end,
+  on_stderr = function(_, data)
+    err(data)
+  end,
+})
+ctx:start_async_task(job_id)
+```
+
+- A line without a line end shows at once, and the next chunk of that writer continues it.
+- Another writer, `ctx:append()` or `ctx:write()` starts a new line.
+- Text after a carriage return replaces the line.
 
 ### Command-entry pages
 

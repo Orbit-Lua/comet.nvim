@@ -13,6 +13,7 @@
 ---@field done fun(self: CometCtx, job_id?: integer)
 ---@field error fun(self: CometCtx, job_id?: integer)
 ---@field append fun(self: CometCtx, line: string)
+---@field writer fun(self: CometCtx): fun(chunk: string[]) Return a function that appends the chunks of one job stream.
 ---@field start_async_task fun(self: CometCtx, job_id: integer, abort_fn?: fun(job_id: integer, ctx: CometCtx))
 ---@field terminal fun(self: CometCtx, job_id: integer, opts?: CometTerminalOpts)
 ---@field update fun(self: CometCtx, items: CometItem[]): boolean
@@ -132,6 +133,13 @@ end
 
 function methods.append(self, line)
   render.out_write(self.target_buf, line)
+end
+
+function methods.writer(self)
+  local identity = {}
+  return function(chunk)
+    render.out_stream(self.target_buf, identity, chunk)
+  end
 end
 
 function methods.start_async_task(self, job_id, abort_fn)
