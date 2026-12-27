@@ -60,6 +60,8 @@ Give each workspace its own `session_id` to keep its pages, tasks and output apa
 - List updates through `ctx:update(items)`. Comet ignores an update from a page that is no longer visible.
 - Icons for each item, and an optional session `default_icon` for items without one.
 
+![Ctrl-C stops a running job, the output panel answers the question of a second job, and a command-entry page completes a Git command](docs/images/jobs.gif)
+
 ## Commands and context
 
 Each root command has a `name` and an `action(ctx)` callback.
