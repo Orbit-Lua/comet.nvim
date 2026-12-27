@@ -112,6 +112,7 @@ describe("comet.context writer", function()
     for _, chunk in ipairs(chunks) do
       write(chunk)
     end
+
     return vim.api.nvim_buf_get_lines(buffer, 0, -1, false)
   end
 

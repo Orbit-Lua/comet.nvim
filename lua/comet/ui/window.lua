@@ -299,6 +299,7 @@ M.put_input_query = function(query)
     line = api.nvim_buf_get_lines(S.input_buf, 0, 1, false)[1] or S.prompt
     api.nvim_buf_set_text(S.input_buf, 0, #line, 0, #line, { query })
   end
+
   -- In insert mode, text inserted at the cursor leaves the cursor before it.
   if S.input_win and api.nvim_win_is_valid(S.input_win) then
     api.nvim_win_set_cursor(S.input_win, { 1, plen + #query })

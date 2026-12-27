@@ -154,6 +154,7 @@ M.out_write = function(target_buf, lines)
   if not (target_buf and api.nvim_buf_is_valid(target_buf)) then
     return
   end
+
   state.open_lines[target_buf] = nil
   if type(lines) == "string" then
     lines = vim.split(lines, "\n")
@@ -211,6 +212,7 @@ M.out_stream = function(target_buf, writer, chunk)
         text = open.text .. text
       end
     end
+
     lines[index] = text
   end
 
@@ -218,6 +220,7 @@ M.out_stream = function(target_buf, writer, chunk)
   if last == "" then
     table.remove(lines)
   end
+
   if #lines == 0 then
     return
   end
