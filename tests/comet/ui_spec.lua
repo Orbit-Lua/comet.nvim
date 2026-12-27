@@ -39,6 +39,10 @@ local function input_title()
   return vim.trim(title[1][1])
 end
 
+local function output_title()
+  return api.nvim_win_get_config(state.get().output_win).title[1][1]
+end
+
 local commands = {
   {
     name = "Alpha build",
@@ -126,6 +130,40 @@ describe("comet floating UI", function()
     assert.are.equal(S.output_win, api.nvim_get_current_win())
     press(S.output_buf, "n", "<Esc>")
     assert.are.equal(S.input_win, api.nvim_get_current_win())
+  end)
+
+  it("keeps the focus that a terminal action asks for", function()
+    window.close()
+    local restored = false
+    comet.open({
+      {
+        name = "Attach",
+        action = function(ctx)
+          ctx:terminal(42, { on_input = function() end })
+          -- Runs after the callback that ends the action.
+          vim.schedule(function()
+            vim.schedule(function()
+              restored = true
+            end)
+          end)
+        end,
+      },
+    }, opts)
+    local S = state.get()
+    press(S.input_buf, "n", "<CR>")
+    assert.is_true(vim.wait(1000, function()
+      return restored
+    end))
+    assert.are.equal(S.output_win, api.nvim_get_current_win())
+    assert.is_truthy(output_title():find("(focused)", 1, true))
+  end)
+
+  it("shows the real focus in the output title", function()
+    local S = state.get()
+    api.nvim_set_current_win(S.output_win)
+    assert.is_truthy(output_title():find("(focused)", 1, true))
+    api.nvim_set_current_win(S.input_win)
+    assert.is_nil(output_title():find("(focused)", 1, true))
   end)
 
   it("closes when the same session opens again", function()

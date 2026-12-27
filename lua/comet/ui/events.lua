@@ -155,6 +155,16 @@ local function create_autocmds(S)
     end,
   })
 
+  -- A mouse click or a window command also moves the focus.
+  api.nvim_create_autocmd("WinEnter", {
+    group = aug,
+    callback = function()
+      if state.is_open() then
+        render.update_output_title()
+      end
+    end,
+  })
+
   api.nvim_create_autocmd("WinClosed", {
     group = aug,
     callback = function(ev)

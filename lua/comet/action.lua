@@ -217,7 +217,8 @@ local function run_item(S, item)
 end
 
 --- Return focus to the input window after an action, if the palette still
---- owns the current window.
+--- owns the current window. The output window has the focus only when the action
+--- asked for it, so it keeps that focus.
 ---@param S CometState
 ---@param was_insert boolean
 local function restore_focus(S, was_insert)
@@ -228,7 +229,7 @@ local function restore_focus(S, was_insert)
   end
 
   local cur = api.nvim_get_current_win()
-  if cur == S.input_win or cur == S.list_win or cur == S.output_win then
+  if cur == S.input_win or cur == S.list_win then
     api.nvim_set_current_win(S.input_win)
     if was_insert then
       vim.cmd("startinsert")
