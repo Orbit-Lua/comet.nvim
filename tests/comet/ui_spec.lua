@@ -92,9 +92,12 @@ describe("comet floating UI", function()
   it("runs the selected action with <CR> and moves with <C-j>", function()
     local S = state.get()
     press(S.input_buf, "i", "<CR>")
-    assert.are.same({ "alpha ran" }, vim.tbl_filter(function(line)
-      return line ~= ""
-    end, output_lines()))
+    assert.are.same(
+      { "alpha ran" },
+      vim.tbl_filter(function(line)
+        return line ~= ""
+      end, output_lines())
+    )
 
     press(S.input_buf, "i", "<C-j>")
     assert.are.equal(2, state.get().selected)

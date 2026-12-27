@@ -61,28 +61,32 @@ describe("comet.context", function()
     state.init({ { name = "Root" } }, {}, { list_h = 5 })
     local ctx = context.make("Build")
     local old = { page_key = "Build", items = {}, all_items = {}, selected = 1 }
-    local current = { page_key = "Build", items = {}, all_items = {}, selected = 1 }
+    local current =
+      { page_key = "Build", items = {}, all_items = {}, selected = 1 }
     ctx._selected_sub = old
     table.insert(state.get().sub_stack, current)
     assert.is_false(ctx:update({ { name = "Stale" } }))
     assert.are.same({}, current.all_items)
   end)
 
-  it("does not let an old or aborted job change the current task status", function()
-    state.init({}, {}, { list_h = 5 })
-    local ctx = context.make("Run")
-    ctx:start_async_task(1)
-    state.running_tasks[ctx.page_id].status = "abort"
-    ctx:error(1)
-    assert.are.equal("abort", state.running_tasks[ctx.page_id].status)
+  it(
+    "does not let an old or aborted job change the current task status",
+    function()
+      state.init({}, {}, { list_h = 5 })
+      local ctx = context.make("Run")
+      ctx:start_async_task(1)
+      state.running_tasks[ctx.page_id].status = "abort"
+      ctx:error(1)
+      assert.are.equal("abort", state.running_tasks[ctx.page_id].status)
 
-    ctx:start_async_task(2)
-    ctx:done(1)
-    ctx:error(1)
-    assert.are.equal("running", state.running_tasks[ctx.page_id].status)
-    ctx:done(2)
-    assert.are.equal("done", state.running_tasks[ctx.page_id].status)
-  end)
+      ctx:start_async_task(2)
+      ctx:done(1)
+      ctx:error(1)
+      assert.are.equal("running", state.running_tasks[ctx.page_id].status)
+      ctx:done(2)
+      assert.are.equal("done", state.running_tasks[ctx.page_id].status)
+    end
+  )
 end)
 
 -- A chunk has the form that `on_stdout` of jobstart receives: the first item
@@ -176,10 +180,7 @@ describe("comet.context writer", function()
     write({ "old" })
     ctx:clear()
     write({ "new" })
-    assert.are.same(
-      { "new" },
-      vim.api.nvim_buf_get_lines(buffer, 0, -1, false)
-    )
+    assert.are.same({ "new" }, vim.api.nvim_buf_get_lines(buffer, 0, -1, false))
   end)
 
   it("colors a joined line by its whole text", function()
