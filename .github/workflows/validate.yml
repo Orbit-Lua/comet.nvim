@@ -11,43 +11,78 @@ permissions:
 
 jobs:
   validate:
-    name: Validate command UI on Linux
-    runs-on: ubuntu-latest
+    name: Validate command UI on ${{ matrix.system }} with Neovim ${{ matrix.neovim }}
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # v0.10.4 is the last release of the minimum version in README.md.
+        include:
+          - system: ubuntu-latest
+            neovim: v0.10.4
+          - system: ubuntu-latest
+            neovim: v0.12.5
+          - system: ubuntu-latest
+            neovim: v0.13.0
+          - system: windows-latest
+            neovim: v0.13.0
+    defaults:
+      run:
+        shell: bash
     env:
       COMET_TEST_PLENARY: ${{ github.workspace }}/.test-deps/plenary.nvim
       COMET_TEST_TELEMETRY: ${{ github.workspace }}/.test-deps/telemetry.lua
+      NEOVIM_VERSION: ${{ matrix.neovim }}
     steps:
       - name: Check out Comet
         uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Each test dependency is pinned to a commit. telemetry.lua is pinned to
-      # its 0.1.1 release.
+      # its 0.2.0 release.
       - name: Prepare test dependencies
-        shell: bash
         run: |
           git clone --filter=blob:none https://github.com/nvim-lua/plenary.nvim.git "$COMET_TEST_PLENARY"
           git -C "$COMET_TEST_PLENARY" checkout 74b06c6c75e4eeb3108ec01852001636d85a932b
           git clone --filter=blob:none https://github.com/Orbit-Lua/telemetry.lua.git "$COMET_TEST_TELEMETRY"
-          git -C "$COMET_TEST_TELEMETRY" checkout d6fdcf1d0ceb578c7ffc92099c46df9747bf41d1
-      - name: Install Lua validation tools
-        shell: bash
+          git -C "$COMET_TEST_TELEMETRY" checkout 17a6f10bd4e8cad19640371eea78d9cd9643ae9f
+      - name: Install Linux validation tools
+        if: runner.os == 'Linux'
         run: |
-          mkdir -p "$RUNNER_TEMP/validation/bin"
-          curl -fsSL https://github.com/neovim/neovim/releases/download/v0.12.5/nvim-linux-x86_64.tar.gz -o "$RUNNER_TEMP/nvim.tar.gz"
-          tar -xf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP/validation"
+          tools="$RUNNER_TEMP/validation"
+          mkdir -p "$tools/bin"
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/$NEOVIM_VERSION/nvim-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/nvim.tar.gz"
+          tar -xf "$RUNNER_TEMP/nvim.tar.gz" -C "$tools"
           curl -fsSL https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/just.tar.gz"
           echo "4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d  $RUNNER_TEMP/just.tar.gz" | sha256sum -c
-          tar -xf "$RUNNER_TEMP/just.tar.gz" -C "$RUNNER_TEMP/validation/bin" just
+          tar -xf "$RUNNER_TEMP/just.tar.gz" -C "$tools/bin" just
           curl -fsSL https://github.com/JohnnyMorganz/StyLua/releases/download/v2.4.0/stylua-linux-x86_64.zip -o "$RUNNER_TEMP/stylua.zip"
           echo "f9c84c210712061cb03ab8354a34a5d4f5fcf1f369d2ce916bea3ab9f7addac8  $RUNNER_TEMP/stylua.zip" | sha256sum -c
-          unzip -q "$RUNNER_TEMP/stylua.zip" -d "$RUNNER_TEMP/validation/bin"
-          chmod +x "$RUNNER_TEMP/validation/bin/stylua"
+          unzip -q "$RUNNER_TEMP/stylua.zip" -d "$tools/bin"
+          chmod +x "$tools/bin/stylua"
           sudo apt-get update
           sudo apt-get install -y luarocks
           sudo luarocks install luacheck 1.2.0-1
-          echo "$RUNNER_TEMP/validation/bin" >> "$GITHUB_PATH"
-          echo "$RUNNER_TEMP/validation/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          echo "$tools/bin" >> "$GITHUB_PATH"
+          echo "$tools/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+      - name: Install Windows validation tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'validation'
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          function Get-Tool($Url, $Name, $Checksum) {
+            $file = Join-Path $tools $Name
+            Invoke-WebRequest $Url -OutFile $file
+            if ($Checksum -and (Get-FileHash -LiteralPath $file).Hash -ne $Checksum) { throw "Checksum mismatch: $Name" }
+            if ($Name.EndsWith('.zip')) { Expand-Archive -LiteralPath $file -DestinationPath $tools -Force }
+          }
+          Get-Tool "https://github.com/neovim/neovim/releases/download/$env:NEOVIM_VERSION/nvim-win64.zip" 'nvim.zip'
+          Get-Tool 'https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-pc-windows-msvc.zip' 'just.zip' '759f16fb7aa17c5c8b9594b6d4a8c1a6630dfd042cf2b3ff84841454d3d188dc'
+          Get-Tool 'https://github.com/JohnnyMorganz/StyLua/releases/download/v2.4.0/stylua-windows-x86_64.zip' 'stylua.zip' '3803853280cb524560c6ce0d4140f6d9f02e03f55e1ce50bb4f5e51e07565794'
+          Get-Tool 'https://github.com/lunarmodules/luacheck/releases/download/v1.2.0/luacheck.exe' 'luacheck.exe' '0f1c69c4d09f1ebb4d8df14c215e4553e2e639bd4cb7bf3c639b0daa6198317b'
+          $tools | Out-File -FilePath $env:GITHUB_PATH -Append
+          Join-Path $tools 'nvim-win64/bin' | Out-File -FilePath $env:GITHUB_PATH -Append
       - name: Validate Lua and command behavior
         run: just all

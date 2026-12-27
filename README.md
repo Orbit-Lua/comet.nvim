@@ -14,7 +14,7 @@ It registers no user command; your configuration opens it.
 
 Requirements:
 
-- Neovim 0.10 or newer. CI tests Neovim 0.12.
+- Neovim 0.10 or newer. CI tests Neovim 0.10, 0.12 and 0.13 on Linux, and Neovim 0.13 on Windows.
 - Optional: a font with the glyphs that you use as icons.
 
 Install with [lazy.nvim](https://github.com/folke/lazy.nvim):

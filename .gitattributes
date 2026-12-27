@@ -1,0 +1,2 @@
+# StyLua requires LF, also in Windows checkouts with core.autocrlf.
+* text=auto eol=lf

@@ -8,11 +8,11 @@ all: fmt lint test
 
 fmt:
 	echo "===> Formatting"
-	stylua lua/ --config-path=.stylua.toml
+	stylua lua plugin tests docs/demo --config-path=.stylua.toml
 
 lint:
 	echo "===> Linting"
-	$(LUACHECK) lua --globals vim
+	$(LUACHECK) lua plugin tests docs/demo --globals vim
 
 test:
 	just test
