@@ -182,7 +182,7 @@ It tries the rules of the `output_rules` option first, then these built-in rules
 
 | A line that holds | Color |
 | --- | --- |
-| `$ ` at its start | `Comment` |
+| `$` and a space at its start | `Comment` |
 | `✓` or `` | `DiagnosticOk` |
 | `✗` or `` | `DiagnosticError` |
 | `Warning` or `warning`, then white space | `DiagnosticWarn` |
