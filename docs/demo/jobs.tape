@@ -52,8 +52,6 @@ Sleep 400ms
 Enter
 Wait+Screen /What now>/
 Sleep 1500ms
-Ctrl+L
-Sleep 300ms
 Type "i"
 Wait+Screen /stdin>/
 Sleep 500ms
