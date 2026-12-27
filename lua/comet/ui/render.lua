@@ -12,16 +12,30 @@ local OUT_HL_PATTERNS = {
   { pat = "", line_hl = "DiagnosticOk" },
   { pat = "✗", line_hl = "DiagnosticError" },
   { pat = "", line_hl = "DiagnosticError" },
-  { pat = "Build succeeded", line_hl = "DiagnosticOk" },
-  { pat = "Build FAILED", line_hl = "DiagnosticError" },
   { pat = "[Ww]arning%s", line_hl = "DiagnosticWarn" },
   { pat = "[Aa]bort%s", line_hl = "DiagnosticWarn" },
   { pat = "%[Process Terminated by User%]", line_hl = "DiagnosticWarn" },
   { pat = "[Ee]rror%s", line_hl = "DiagnosticError" },
-  { pat = "Restored%s", line_hl = "DiagnosticOk" },
-  { pat = "Passed!", line_hl = "DiagnosticOk" },
-  { pat = "Failed!", line_hl = "DiagnosticError" },
 }
+
+--- Return the highlight of the first rule that matches a line. The rules of
+--- the session come before the built-in rules.
+---@param S CometState
+---@param line string
+---@return string?
+local function line_highlight(S, line)
+  for _, rule in ipairs(S.output_rules) do
+    if rule.regex:match_str(line) then
+      return rule.highlight
+    end
+  end
+
+  for _, rule in ipairs(OUT_HL_PATTERNS) do
+    if line:find(rule.pat) then
+      return rule.line_hl
+    end
+  end
+end
 
 --- Extmark patterns onto target buffer
 ---@param target_buf integer
@@ -40,13 +54,11 @@ M.highlight_output = function(target_buf, start_line, end_line)
   local lines = api.nvim_buf_get_lines(target_buf, start_line, end_line, false)
   for i, line in ipairs(lines) do
     local row = start_line + i - 1
-    for _, rule in ipairs(OUT_HL_PATTERNS) do
-      if line:find(rule.pat) then
-        api.nvim_buf_set_extmark(target_buf, S.out_ns, row, 0, {
-          line_hl_group = rule.line_hl,
-        })
-        break
-      end
+    local highlight = line_highlight(S, line)
+    if highlight then
+      api.nvim_buf_set_extmark(target_buf, S.out_ns, row, 0, {
+        line_hl_group = highlight,
+      })
     end
   end
 end

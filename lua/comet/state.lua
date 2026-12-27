@@ -17,6 +17,10 @@
 
 ---@alias CometItem string|CometMenuItem|CometCommand
 
+---@class CometOutputRule
+---@field pattern string Vim regular expression; it matches case.
+---@field highlight string Highlight group for a line that matches.
+
 ---@class CometOpts
 ---@field session_id? string Title for the left panel
 ---@field root_title? string Optional title for the root page (defaults to session_id)
@@ -25,6 +29,7 @@
 ---@field remember_page? boolean Remember sub-page, selection, and query across sessions
 ---@field show_icons? boolean Show command icons in the list
 ---@field default_icon? string Icon used when an item has none
+---@field output_rules? CometOutputRule[] Output color rules, tried before the built-in rules
 
 ---@class RunningTaskInfo
 ---@field abort_fn fun()|nil Function to call to signal the task to stop
@@ -75,6 +80,7 @@
 ---@field remember_page boolean
 ---@field show_icons boolean
 ---@field default_icon? string
+---@field output_rules { regex: vim.regex, highlight: string }[]
 ---@field call_names string[] Names of the commands of the `open` call
 ---@field current_page_key string
 ---@field session_id string
@@ -89,6 +95,7 @@
 ---@field output_win? integer
 ---@field layout? boolean True after the windows are created
 
+local config = require("comet.config")
 local M = {}
 
 -- ── Persistent Session State ──────────────────────────────────────────────────
@@ -200,6 +207,12 @@ M.init = function(commands, opts, layout_opts)
     remember_page = opts.remember_page ~= false,
     show_icons = opts.show_icons ~= false,
     default_icon = opts.default_icon,
+    output_rules = vim.tbl_map(function(rule)
+      return {
+        regex = config.output_regex(rule.pattern),
+        highlight = rule.highlight,
+      }
+    end, opts.output_rules or {}),
     call_names = vim.tbl_map(function(command)
       return type(command) == "table" and command.name or command
     end, commands),

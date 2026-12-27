@@ -178,24 +178,34 @@ The output panel has these keys, in normal mode:
 ## Output colors
 
 Comet colors each output line by the first rule that matches it.
-The rules are fixed.
+It tries the rules of the `output_rules` option first, then these built-in rules:
 
 | A line that holds | Color |
 | --- | --- |
 | `$ ` at its start | `Comment` |
 | `✓` or `` | `DiagnosticOk` |
 | `✗` or `` | `DiagnosticError` |
-| `Build succeeded` | `DiagnosticOk` |
-| `Build FAILED` | `DiagnosticError` |
 | `Warning` or `warning`, then white space | `DiagnosticWarn` |
 | `Abort` or `abort`, then white space | `DiagnosticWarn` |
 | `[Process Terminated by User]` | `DiagnosticWarn` |
 | `Error` or `error`, then white space | `DiagnosticError` |
-| `Restored`, then white space | `DiagnosticOk` |
-| `Passed!` | `DiagnosticOk` |
-| `Failed!` | `DiagnosticError` |
 
 `✓` is U+2713 and `✗` is U+2717. Nerd Fonts lack U+2717, so the rules also match the Nerd Font icons U+F00C and U+F00D.
+
+The built-in rules know no text of a specific tool. Supply such rules in `output_rules`:
+
+```lua
+require("comet").setup({
+  output_rules = {
+    { pattern = "^Build succeeded", highlight = "DiagnosticOk" },
+    { pattern = [[\<FAILED\>]], highlight = "DiagnosticError" },
+  },
+})
+```
+
+- `pattern` is a [Vim regular expression](https://neovim.io/doc/user/pattern.html). It matches case, unless it holds `\c`.
+- `highlight` is the highlight group of the line.
+- Rules passed to `open()` replace the rules of `setup()`.
 
 ## Configuration
 
@@ -212,9 +222,11 @@ Options passed to `open(commands, opts)` override them for that call.
 | `remember_page` | `true` | Restore the page stack, selection and query on reopen. A nested page returns only when the command names are the same, in the same order. |
 | `show_icons` | `true` | Show item icons. |
 | `default_icon` | unset | Icon for an item without its own icon. |
+| `output_rules` | `{}` | Color rules for output lines. See [Output colors](#output-colors). |
 
 `setup()` and `open()` raise an error for an unknown option or a value of the wrong type.
 The error names the option, such as `comet: opts.show_icon: unknown option`.
+A bad output rule raises an error that names the rule and its field, such as `opts.output_rules[2].pattern`.
 After a rejected `setup()`, the previous defaults stay.
 A rejected `open()` changes no window.
 

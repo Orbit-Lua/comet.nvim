@@ -9,6 +9,7 @@ M.defaults = {
   remember_page = true,
   show_icons = true,
   default_icon = nil,
+  output_rules = {},
 }
 
 --- Lua type of each accepted option. `root_title` and `default_icon` default
@@ -22,10 +23,57 @@ local shape = {
   remember_page = "boolean",
   show_icons = "boolean",
   default_icon = "string",
+  output_rules = "table",
 }
+
+--- Type of each field of an output rule. Both fields are required.
+---@type table<string, type>
+local rule_shape = { pattern = "string", highlight = "string" }
 
 ---@type CometOpts
 M.values = vim.deepcopy(M.defaults)
+
+--- Compile the pattern of an output rule. The match does not follow the
+--- user's 'ignorecase'.
+---@param pattern string
+---@return vim.regex
+M.output_regex = function(pattern)
+  return vim.regex("\\C" .. pattern)
+end
+
+--- Raise an error that names the first bad output rule and its field.
+---@param rules table
+local function validate_output_rules(rules)
+  if not vim.islist(rules) then
+    error("comet: opts.output_rules: expected list, got table", 0)
+  end
+
+  for index, rule in ipairs(rules) do
+    local where = ("comet: opts.output_rules[%d]"):format(index)
+    if type(rule) ~= "table" then
+      error(("%s: expected table, got %s"):format(where, type(rule)), 0)
+    end
+
+    for field in pairs(rule) do
+      if rule_shape[field] == nil then
+        error(("%s.%s: unknown field"):format(where, tostring(field)), 0)
+      end
+    end
+
+    for field, expected in pairs(rule_shape) do
+      local got = type(rule[field])
+      if got ~= expected then
+        local message = "%s.%s: expected %s, got %s"
+        error(message:format(where, field, expected, got), 0)
+      end
+    end
+
+    local ok, err = pcall(M.output_regex, rule.pattern)
+    if not ok then
+      error(("%s.pattern: %s"):format(where, tostring(err)), 0)
+    end
+  end
+end
 
 --- Raise an error that names the first unknown key or wrong type.
 ---@param opts any
@@ -46,6 +94,10 @@ M.validate = function(opts)
       local message = "comet: opts.%s: expected %s, got %s"
       error(message:format(key, expected, type(value)), 0)
     end
+  end
+
+  if opts.output_rules then
+    validate_output_rules(opts.output_rules)
   end
 end
 

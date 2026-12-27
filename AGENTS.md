@@ -46,6 +46,7 @@ Keep project-specific commands and behavior in the consuming plugin.
 
 ## Change contracts
 
+- Keep the text of a specific tool out of the built-in output rules. Its consumer supplies `output_rules`.
 - Keep zero runtime plugin dependencies. Plenary, telemetry.lua, StyLua and Luacheck are development tools.
 - Give each new option a default and a shape entry in `config.lua`.
 - `setup()` and `open()` reject keys that the shape does not list. Validate before any state or window changes.

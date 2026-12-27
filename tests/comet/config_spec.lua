@@ -68,7 +68,7 @@ describe("comet option validation", function()
     config.setup()
   end)
 
-  it("accepts no options, empty options and the dotnet-cli options", function()
+  it("accepts no options, empty options and consumer options", function()
     config.setup()
     config.setup({})
     local cfg = config.resolve({
@@ -99,6 +99,36 @@ describe("comet option validation", function()
         config.setup("Comet")
       end)
     )
+  end)
+
+  it("names the bad output rule and its field", function()
+    local cases = {
+      ["comet: opts.output_rules: expected list, got table"] = { a = 1 },
+      ["comet: opts.output_rules[1]: expected table, got string"] = { "x" },
+      ["comet: opts.output_rules[2].highlight: expected string, got nil"] = {
+        { pattern = "fine", highlight = "DiagnosticOk" },
+        { pattern = "Passed!" },
+      },
+      ["comet: opts.output_rules[1].colour: unknown field"] = {
+        { pattern = "x", highlight = "DiagnosticOk", colour = "red" },
+      },
+    }
+    for message, rules in pairs(cases) do
+      assert.are.equal(
+        message,
+        error_of(function()
+          config.setup({ output_rules = rules })
+        end)
+      )
+    end
+
+    local bad_pattern = error_of(function()
+      config.setup({
+        output_rules = { { pattern = [[\(]], highlight = "DiagnosticOk" } },
+      })
+    end)
+    local prefix = "comet: opts.output_rules[1].pattern: "
+    assert.are.equal(prefix, bad_pattern:sub(1, #prefix))
   end)
 
   it("keeps the previous values after a rejected setup", function()

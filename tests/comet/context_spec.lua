@@ -194,7 +194,7 @@ describe("comet.context writer", function()
   end)
 
   it("colors a joined line by its whole text", function()
-    stream({ { "Build suc" }, { "ceeded with Error " }, { "1", "" } })
+    stream({ { "Abo" }, { "rt after Error " }, { "1", "" } })
     local marks = vim.api.nvim_buf_get_extmarks(
       buffer,
       state.get().out_ns,
@@ -203,6 +203,6 @@ describe("comet.context writer", function()
       { details = true }
     )
     assert.are.equal(1, #marks)
-    assert.are.equal("DiagnosticOk", marks[1][4].line_hl_group)
+    assert.are.equal("DiagnosticWarn", marks[1][4].line_hl_group)
   end)
 end)
