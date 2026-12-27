@@ -1,5 +1,5 @@
--- Record the README GIF from a pushed commit, in a disposable session.
--- Usage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse]
+-- Record the README GIFs from a pushed commit, in a disposable session.
+-- Usage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse [--tape NAME]]
 -- See README.md in this directory.
 local uv = vim.uv
 local DEMO = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
@@ -19,13 +19,24 @@ local FIXTURE = { "README.md", "notes.md", "todo.md" }
 local FORBIDDEN =
   { "tasks", "output", "git", "stage", "log", "notes.md", "todo.md" }
 local PROOF = "git status --short"
-local COMMANDS = { "nvim README.md", PROOF }
-local GIF = {
-  name = "demo.gif",
-  width = 1280,
-  height = 720,
-  seconds = 35,
-  bytes = 2000000,
+local WIDTH, HEIGHT = 1280, 720
+local BYTES = 2000000
+
+---@class Comet.DemoTape
+---@field name string Tape file name and GIF file name, without the extension.
+---@field commands string[] Shell commands of the tape, in order.
+---@field seconds number The longest duration of the GIF.
+---@field removed? string A fixture file that the story removes.
+
+---@type Comet.DemoTape[]
+local TAPES = {
+  { name = "demo", commands = { "nvim README.md", PROOF }, seconds = 35 },
+  {
+    name = "jobs",
+    commands = { "nvim README.md" },
+    seconds = 35,
+    removed = "notes.md",
+  },
 }
 local ENTER = [[Type 'source "$COMET_DEMO_ENTER"']]
 local GIF_FILTER = "fps=15,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
@@ -205,21 +216,23 @@ local function enter(root, argv)
 end
 
 ---Reject a tape that types anything before its hidden line enters the session.
-local function check_tape()
+---@param tape Comet.DemoTape
+local function check_tape(tape)
   local hidden = false
-  for line in vim.gsplit(read(vim.fs.joinpath(DEMO, "demo.tape")), "\n") do
+  local file = tape.name .. ".tape"
+  for line in vim.gsplit(read(vim.fs.joinpath(DEMO, file)), "\n") do
     if line == "Hide" or line == "Show" then
       hidden = line == "Hide"
     elseif vim.startswith(line, "Type") then
       if line ~= ENTER or not hidden then
-        reject("demo.tape must enter the session first, hidden")
+        reject(file .. " must enter the session first, hidden")
       end
 
       return
     end
   end
 
-  reject("demo.tape never enters the session")
+  reject(file .. " never enters the session")
 end
 
 ---The commit to record: a clean worktree whose HEAD is on origin/main.
@@ -365,10 +378,12 @@ end
 
 ---Reject a project that differs from the fixture. Before the tape, the project
 ---holds only the fixture files and the repository, with two untracked files.
+---After it, only the file that the story removes may be absent.
 ---@param root string
 ---@param fixture string
 ---@param before boolean
-local function check_project(root, fixture, before)
+---@param removed? string
+local function check_project(root, fixture, before, removed)
   local project = vim.fs.joinpath(root, "home", vim.fs.basename(PROJECT))
   if before then
     local names = {}
@@ -392,10 +407,14 @@ local function check_project(root, fixture, before)
 
   for _, name in ipairs(FIXTURE) do
     local path = vim.fs.joinpath(project, name)
-    if
-      not uv.fs_stat(path)
-      or read(path) ~= read(vim.fs.joinpath(fixture, name))
-    then
+    local same
+    if not before and name == removed then
+      same = not uv.fs_stat(path)
+    else
+      same = uv.fs_stat(path)
+        and read(path) == read(vim.fs.joinpath(fixture, name))
+    end
+    if not same then
       reject(
         ("The project gate rejects %s %s the tape"):format(
           name,
@@ -467,17 +486,19 @@ local function prepare(root, sha)
   return project_fixture
 end
 
----Run the tape in VHS. Return its GIF, reduced to its published form.
+---Run one tape in VHS. Return its GIF, reduced to its published form.
 ---@param root string
+---@param tape Comet.DemoTape
 ---@param fontconfig string
 ---@return string gif
-local function render(root, fontconfig)
-  local frames = vim.fs.joinpath(root, "demo.vhs.gif")
-  local gif = vim.fs.joinpath(root, GIF.name)
-  local path = vim.fs.joinpath(root, "demo.tape")
+local function render(root, tape, fontconfig)
+  local file = tape.name .. ".tape"
+  local frames = vim.fs.joinpath(root, tape.name .. ".vhs.gif")
+  local gif = vim.fs.joinpath(root, tape.name .. ".gif")
+  local path = vim.fs.joinpath(root, file)
   write(
     path,
-    ('Output "%s"\n%s'):format(frames, read(vim.fs.joinpath(DEMO, "demo.tape")))
+    ('Output "%s"\n%s'):format(frames, read(vim.fs.joinpath(DEMO, file)))
   )
   local command = table.concat(
     vim.tbl_map(
@@ -555,7 +576,8 @@ end
 
 ---Accept only the expected commands, each with status 0.
 ---@param status string
-local function check_statuses(status)
+---@param expected string[]
+local function check_statuses(status, expected)
   local ran = {}
   for line in vim.gsplit(status, "\n", { trimempty = true }) do
     local code, command = line:match("^(%d+)\t(.*)$")
@@ -569,18 +591,20 @@ local function check_statuses(status)
     end
   end
 
-  if not vim.deep_equal(ran, COMMANDS) then
+  if not vim.deep_equal(ran, expected) then
     reject(
       "The recorded commands differ from the tape: " .. table.concat(ran, "; ")
     )
   end
 end
 
----Reject a story that did not happen: the two files are not staged, the palette
----did not stage them, or the shell did not show them.
----@param root string
----@param text string the cleaned transcript
-local function check_story(root, text)
+---The gate of each story, by tape. It rejects a story that did not happen.
+---`text` is the cleaned transcript.
+---@type table<string, fun(root: string, text: string)>
+local STORIES = {}
+
+---The two files are staged, the palette staged them, and the shell shows them.
+function STORIES.demo(root, text)
   local status = porcelain(root)
   if status ~= "A  notes.md\nA  todo.md" then
     reject("The project status after the tape differs: " .. status)
@@ -615,10 +639,29 @@ local function check_story(root, text)
   end
 end
 
----Reject the GIF outside its budget. Return its summary.
+---Ctrl-C stopped one job, the answer reached the other, and `notes.md` is gone.
+function STORIES.jobs(root, text)
+  local status = porcelain(root)
+  if status ~= "?? todo.md" then
+    reject("The project status after the tape differs: " .. status)
+  end
+
+  for _, line in ipairs({
+    "[Process Terminated by User]",
+    "Removing notes.md",
+    "$ git status --short",
+  }) do
+    if not text:find(line, 1, true) then
+      reject("The transcript lacks " .. line)
+    end
+  end
+end
+
+---Reject a GIF outside its budget. Return its summary.
 ---@param path string
+---@param tape Comet.DemoTape
 ---@return string
-local function check_budget(path)
+local function check_budget(path, tape)
   local entries = "stream=width,height:format=duration,size"
   local probe = run({
     "ffprobe",
@@ -635,39 +678,41 @@ local function check_budget(path)
   local bytes = assert(uv.fs_stat(path)).size
   local seconds = tonumber(data.format.duration)
   local summary = ("%s: %dx%d, %d bytes, %.1f s"):format(
-    GIF.name,
+    vim.fs.basename(path),
     width,
     height,
     bytes,
     seconds
   )
-  if width ~= GIF.width or height ~= GIF.height then
-    reject(("%s; expected %dx%d"):format(summary, GIF.width, GIF.height))
+  if width ~= WIDTH or height ~= HEIGHT then
+    reject(("%s; expected %dx%d"):format(summary, WIDTH, HEIGHT))
   end
 
-  if bytes > GIF.bytes or seconds > GIF.seconds then
+  if bytes > BYTES or seconds > tape.seconds then
     reject(summary .. "; over its budget")
   end
 
   return summary
 end
 
----Record the tape and run the gates. Return the GIF to publish.
+---Record one tape in its own session and run the gates. Return the GIF to
+---publish.
 ---@param root string
 ---@param sha string
+---@param tape Comet.DemoTape
 ---@return string
-local function record(root, sha)
+local function record(root, sha, tape)
   local fontconfig, regular = pin_font(root)
   local fixture = prepare(root, sha)
   require_clean_tree(root, "before the tape")
   check_project(root, fixture, true)
-  local gif = render(root, fontconfig)
+  local gif = render(root, tape, fontconfig)
   require_clean_tree(root, "after the tape")
-  check_project(root, fixture, false)
-  check_statuses(read(vim.fs.joinpath(root, "status")))
+  check_project(root, fixture, false, tape.removed)
+  check_statuses(read(vim.fs.joinpath(root, "status")), tape.commands)
   local text = clean(read(vim.fs.joinpath(root, "transcript")))
   write(vim.fs.joinpath(root, "transcript.txt"), text)
-  check_story(root, text)
+  STORIES[tape.name](root, text)
   -- Neovim prints E1568 when the terminal does not answer a status request.
   -- Only the first frame can show it, so a frame check can miss it.
   if text:find("E1568", 1, true) then
@@ -680,7 +725,7 @@ local function record(root, sha)
     reject("A maintainer identifier reached the transcript")
   end
 
-  print(check_budget(gif))
+  print(check_budget(gif, tape))
   return gif
 end
 
@@ -688,13 +733,29 @@ end
 local function usage(message)
   io.stderr:write(
     message,
-    "\nusage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse]\n"
+    "\nusage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse [--tape NAME]]\n"
   )
   os.exit(2)
 end
 
+---Copy the files of each tape, without its session home, to `out`/<tape>.
+---@param root string
+---@param out string
+local function copy_out(root, out)
+  for tape in vim.fs.dir(root) do
+    local from, to = vim.fs.joinpath(root, tape), vim.fs.joinpath(out, tape)
+    assert(vim.fn.mkdir(to, "p") == 1)
+    for name, kind in vim.fs.dir(from) do
+      if kind == "file" then
+        local target = vim.fs.joinpath(to, name)
+        assert(uv.fs_copyfile(vim.fs.joinpath(from, name), target))
+      end
+    end
+  end
+end
+
 local function main()
-  local out, rehearse = nil, false
+  local out, only, rehearse = nil, nil, false
   local index = 1
   while arg[index] do
     if
@@ -705,6 +766,9 @@ local function main()
       return enter(arg[index + 1], vim.list_slice(arg, index + 3))
     elseif arg[index] == "--out" and arg[index + 1] then
       out = vim.fs.normalize(vim.fn.fnamemodify(arg[index + 1], ":p"))
+      index = index + 1
+    elseif arg[index] == "--tape" and arg[index + 1] then
+      only = arg[index + 1]
       index = index + 1
     elseif arg[index] == "--rehearse" then
       rehearse = true
@@ -717,6 +781,13 @@ local function main()
 
   if rehearse and not out then
     usage("--rehearse needs --out")
+  end
+
+  local tapes = vim.tbl_filter(function(tape)
+    return not only or tape.name == only
+  end, TAPES)
+  if #tapes == 0 or (only and not rehearse) then
+    usage("--tape needs --rehearse and the name of a tape")
   end
 
   local tools = {
@@ -744,14 +815,27 @@ local function main()
       reject("The home must be under /home")
     end
 
-    local copy = vim.fs.joinpath(root, "record.lua")
-    assert(uv.fs_copyfile(vim.fs.joinpath(DEMO, "record.lua"), copy))
-    check_tape()
+    vim.iter(tapes):each(check_tape)
     local sha = source_commit(rehearse)
-    local gif = record(root, sha)
+    local gifs = {}
+    for _, tape in ipairs(tapes) do
+      local work = vim.fs.joinpath(root, tape.name)
+      assert(uv.fs_mkdir(work, 448))
+      assert(
+        uv.fs_copyfile(
+          vim.fs.joinpath(DEMO, "record.lua"),
+          vim.fs.joinpath(work, "record.lua")
+        )
+      )
+      gifs[#gifs + 1] = record(work, sha, tape)
+    end
+
     if not rehearse then
       assert(vim.fn.mkdir(IMAGES, "p") == 1)
-      assert(uv.fs_copyfile(gif, vim.fs.joinpath(IMAGES, GIF.name)))
+      for _, gif in ipairs(gifs) do
+        local target = vim.fs.joinpath(IMAGES, vim.fs.basename(gif))
+        assert(uv.fs_copyfile(gif, target))
+      end
     end
 
     return rehearse and ("Rehearsed commit %s; nothing published"):format(sha)
@@ -763,17 +847,7 @@ local function main()
       or debug.traceback(failure)
   end)
   if out then
-    assert(vim.fn.mkdir(out, "p") == 1)
-    for name, kind in vim.fs.dir(root) do
-      if kind == "file" then
-        assert(
-          uv.fs_copyfile(
-            vim.fs.joinpath(root, name),
-            vim.fs.joinpath(out, name)
-          )
-        )
-      end
-    end
+    copy_out(root, out)
   end
 
   vim.fn.delete(root, "rf")
