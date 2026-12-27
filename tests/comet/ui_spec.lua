@@ -247,4 +247,47 @@ describe("comet reopen", function()
     assert.is_falsy(rows:find("one", 1, true))
     assert.is_falsy(rows:find("Old", 1, true))
   end)
+
+  it("restores a nested page only for the same command names", function()
+    local ran = {}
+
+    ---@param call string
+    ---@param names string[]
+    local function pickers(call, names)
+      return vim.tbl_map(function(name)
+        return {
+          name = name,
+          action = function(ctx)
+            table.insert(ran, call .. " " .. name)
+            ctx:select({ "Debug", "Release" }, {
+              title = "Configuration",
+              on_select = function(item)
+                table.insert(ran, call .. " " .. item)
+              end,
+            })
+          end,
+        }
+      end, names)
+    end
+
+    comet.open(
+      pickers("first", { "Build", "Test" }),
+      { session_id = "reopen-page", insert_mode = false }
+    )
+    type_query("e")
+    press(state.get().input_buf, "n", "<CR>")
+    assert.are.equal("Configuration", input_title())
+
+    reopen(pickers("second", { "Build", "Test" }), false, "reopen-page")
+    assert.are.equal("Configuration", input_title())
+    assert.is_truthy(list_lines()[1]:find("Debug", 1, true))
+
+    reopen(pickers("third", { "Test", "Build" }), false, "reopen-page")
+    assert.are.equal("reopen-page", input_title())
+    assert.are.equal("e", state.get().last_query)
+    assert.is_truthy(list_lines()[1]:find("Test", 1, true))
+    ran = {}
+    press(state.get().input_buf, "n", "<CR>")
+    assert.are.same({ "third Test" }, ran)
+  end)
 end)

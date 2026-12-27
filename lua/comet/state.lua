@@ -4,12 +4,12 @@
 ---@field name string Display name of the item
 ---@field icon? string Icon to display
 ---@field icon_hl? string Highlight group for the icon (default "String")
----@field desc? string Used for fuzzy filtering
+---@field desc? string Text that the filter also searches
 ---@field action fun(ctx: CometCtx) Callback executed when selected
 
 ---@class CometMenuItem
 ---@field name string Display name of the item
----@field desc? string Used for fuzzy filtering
+---@field desc? string Text that the filter also searches
 ---@field icon? string Icon to display
 ---@field icon_hl? string Highlight group for the icon
 ---@field _idx? integer Position in the original list, set by Comet
@@ -75,6 +75,7 @@
 ---@field remember_page boolean
 ---@field show_icons boolean
 ---@field default_icon? string
+---@field call_names string[] Names of the commands of the `open` call
 ---@field current_page_key string
 ---@field session_id string
 ---@field ns integer
@@ -155,6 +156,27 @@ M.clear = function()
   S = nil
 end
 
+--- Restore the remembered UI state of a session.
+---
+--- A nested page holds the items and callbacks of the call that opened it. It
+--- returns only for a call with the same command names in the same order. Any
+--- other call starts at the root page with the root query.
+---@param session CometState
+---@param remembered table
+local function restore(session, remembered)
+  session.selected = remembered.selected
+  if vim.deep_equal(session.call_names, remembered.call_names) then
+    session.sub_stack = vim.deepcopy(remembered.sub_stack)
+    session.last_query = remembered.last_query
+    session.current_page_key = remembered.current_page_key
+    return
+  end
+
+  local first_page = remembered.sub_stack[1]
+  session.last_query = first_page and first_page.saved_query
+    or remembered.last_query
+end
+
 --- Initialize a new session state
 ---@param commands CometCommand[]
 ---@param opts CometOpts
@@ -178,6 +200,9 @@ M.init = function(commands, opts, layout_opts)
     remember_page = opts.remember_page ~= false,
     show_icons = opts.show_icons ~= false,
     default_icon = opts.default_icon,
+    call_names = vim.tbl_map(function(command)
+      return type(command) == "table" and command.name or command
+    end, commands),
     current_page_key = root_title,
     ns = vim.api.nvim_create_namespace("CometUI"),
     out_ns = vim.api.nvim_create_namespace("CometUIOutput"),
@@ -192,10 +217,7 @@ M.init = function(commands, opts, layout_opts)
 
   local p_state = M.persisted_states[S.session_id]
   if S.remember_page and p_state then
-    S.sub_stack = vim.deepcopy(p_state.sub_stack)
-    S.selected = p_state.selected
-    S.last_query = p_state.last_query
-    S.current_page_key = p_state.current_page_key
+    restore(S, p_state)
   end
 end
 

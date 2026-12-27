@@ -209,7 +209,7 @@ Options passed to `open(commands, opts)` override them for that call.
 | `root_title` | `session_id` | Title of the root page. |
 | `insert_mode` | `true` | Start in insert mode when the palette opens. |
 | `block_while_running` | `true` | Block a new action on a page while its task runs. |
-| `remember_page` | `true` | Restore the page stack, selection and query on reopen. |
+| `remember_page` | `true` | Restore the page stack, selection and query on reopen. A nested page returns only when the command names are the same, in the same order. |
 | `show_icons` | `true` | Show item icons. |
 | `default_icon` | unset | Icon for an item without its own icon. |
 

@@ -138,6 +138,7 @@ M.close = function()
       selected = S.selected,
       last_query = S.last_query,
       current_page_key = S.current_page_key,
+      call_names = S.call_names,
     }
   else
     state.persisted_states[S.session_id] = nil

@@ -27,7 +27,9 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Do not add a global user command for a consumer's workflow.
 - Opening the active `session_id` closes the palette. Opening another session switches to it.
 - Output buffers and running tasks belong to one session and page.
-- With `remember_page = true`, a reopen restores the page stack, selection and query.
+- With `remember_page = true`, a reopen restores the selection and the query.
+- A reopen restores the page stack only when its command names equal those of the last call, in order.
+  - Otherwise, it shows the root page, and no callback of the earlier call can run.
 - A reopen lists the commands of that call.
 - Accept strings and tables as submenu items.
 - Multi-select uses `<Tab>` and passes a list to `on_select`.
