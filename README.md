@@ -83,7 +83,7 @@ Each root command has a `name` and an `action(ctx)` callback.
 
 | Context method | Use |
 | --- | --- |
-| `ctx:append(line)` / `ctx:write(lines)` | Append a line, or a string or list of lines, to this page's output. |
+| `ctx:append(line)` / `ctx:write(lines)` | Append a line, or a string or list of lines, to this page's output. `ctx:append("")` appends an empty line. |
 | `ctx:writer()` | Return a function for the `on_stdout` or `on_stderr` data of one job. It joins a line that chunks split. See below. |
 | `ctx:clear()` | Clear this page's output. |
 | `ctx:select(items, opts)` | Open a nested selection page. `opts` holds `title`, `on_select`, `multi_select` and `on_cancel`. |

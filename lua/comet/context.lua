@@ -132,7 +132,8 @@ function methods.clear(self)
 end
 
 function methods.append(self, line)
-  render.out_write(self.target_buf, line)
+  -- `out_write` drops an empty last line, which ends the data of a job.
+  render.out_write(self.target_buf, line == "" and { "", "" } or line)
 end
 
 function methods.writer(self)
