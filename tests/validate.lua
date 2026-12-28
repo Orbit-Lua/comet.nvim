@@ -4,7 +4,7 @@ function M.install(path)
   local busted = require("plenary.busted")
   local runtime_errors = {}
   vim.ui_attach(
-    vim.api.nvim_create_namespace("orbitvim_test_errors"),
+    vim.api.nvim_create_namespace("comet_test_errors"),
     { ext_messages = true },
     function(event, kind, content)
       if
