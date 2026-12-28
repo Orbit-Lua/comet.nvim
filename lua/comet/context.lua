@@ -8,29 +8,29 @@
 ---@field _state CometState Session that created this context
 ---@field _trigger_name string Page key of a submenu opened from this context
 ---@field _selected_sub? SubMenuState Submenu opened by this context
----@field write fun(self: CometCtx, lines: string[]|string)
----@field clear fun(self: CometCtx)
----@field done fun(self: CometCtx, job_id?: integer)
----@field error fun(self: CometCtx, job_id?: integer)
----@field append fun(self: CometCtx, line: string)
----@field writer fun(self: CometCtx): fun(chunk: string[]) Return a function that appends the chunks of one job stream.
----@field start_async_task fun(self: CometCtx, job_id: integer, abort_fn?: fun(job_id: integer, ctx: CometCtx))
----@field terminal fun(self: CometCtx, job_id: integer, opts?: CometTerminalOpts)
----@field update fun(self: CometCtx, items: CometItem[]): boolean
----@field set_status fun(self: CometCtx, status: string)
----@field select fun(self: CometCtx, items: CometItem[], opts: CometSelectOpts)
----@field command fun(self: CometCtx, opts: CometCommandOpts) Open a transient command page.
+---@field write fun(self: CometCtx, lines: string[]|string) Append a string or a list of lines to this page's output.
+---@field clear fun(self: CometCtx) Clear this page's output.
+---@field done fun(self: CometCtx, job_id?: integer) Set the task result to done. Pass the job ID when a stopped job can finish after a newer one.
+---@field error fun(self: CometCtx, job_id?: integer) Set the task result to error. The job ID works as in `ctx:done()`.
+---@field append fun(self: CometCtx, line: string) Append a line to this page's output. An empty string appends an empty line.
+---@field writer fun(self: CometCtx): fun(chunk: string[]) Return a function for the `on_stdout` or `on_stderr` data of one job. It joins a line that chunks split.
+---@field start_async_task fun(self: CometCtx, job_id: integer, abort_fn?: fun(job_id: integer, ctx: CometCtx)) Track a running Neovim job. Comet stops it with `jobstop`, or with `abort_fn(job_id, ctx)`.
+---@field terminal fun(self: CometCtx, job_id: integer, opts?: CometTerminalOpts) Accept line input for that job from the output panel, and focus the panel.
+---@field update fun(self: CometCtx, items: CometItem[]): boolean Replace the active list. Return `false` when this context's page is no longer visible.
+---@field set_status fun(self: CometCtx, status: string) Set the status in the output title.
+---@field select fun(self: CometCtx, items: CometItem[], opts: CometSelectOpts) Open a nested selection page. An item is a string, or a table with `name` and optional `desc`, `icon` and `icon_hl`.
+---@field command fun(self: CometCtx, opts: CometCommandOpts) Open a command-entry page.
 
 ---@class CometSelectOpts
----@field title? string
----@field multi_select? boolean
----@field on_select? fun(item_or_items: CometItem|CometItem[], ctx: CometCtx)
----@field on_cancel? fun()
+---@field title? string Page title. Default `Select`.
+---@field multi_select? boolean Let `<Tab>` mark items.
+---@field on_select? fun(item_or_items: CometItem|CometItem[], ctx: CometCtx) Receives the selected item, or the list of marked items with `multi_select`.
+---@field on_cancel? fun() Runs when the user closes the page.
 
 ---@class CometTerminalOpts
 ---@field on_input? fun(text: string) Send a line by another transport than `chansend`.
 ---@field prompt? string Input prompt. Default `stdin> `.
----@field abort_fn? fun(job_id: integer, ctx: CometCtx) Stop function when the task is not tracked yet.
+---@field abort_fn? fun(job_id: integer, ctx: CometCtx) Stop function, when no `ctx:start_async_task()` tracks the job yet.
 
 ---@class CometCompletionRequest
 ---@field text string Input text after the prompt.
@@ -45,8 +45,8 @@
 ---@alias CometCompletionReply fun(items?: CometCompletionItem[], err?: any)
 
 ---@class CometCommandOpts
----@field complete fun(request: CometCompletionRequest, reply: CometCompletionReply): fun()? Returns a cancel function.
----@field submit fun(text: string, ctx: CometCtx)
+---@field complete fun(request: CometCompletionRequest, reply: CometCompletionReply): fun()? Required. Compute suggestions and call `reply(items, error)`. Return a function to cancel obsolete work.
+---@field submit fun(text: string, ctx: CometCtx) Required. Run the submitted input.
 ---@field title? string Page title. Default `Command`.
 ---@field initial? string Transient initial input, such as a command prefix.
 

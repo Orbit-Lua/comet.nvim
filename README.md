@@ -83,29 +83,14 @@ Each root command has a `name` and an `action(ctx)` callback.
 }
 ```
 
-| Context method | Use |
-| --- | --- |
-| `ctx:append(line)` / `ctx:write(lines)` | Append a line, or a string or list of lines, to this page's output. `ctx:append("")` appends an empty line. |
-| `ctx:writer()` | Return a function for the `on_stdout` or `on_stderr` data of one job. It joins a line that chunks split. See below. |
-| `ctx:clear()` | Clear this page's output. |
-| `ctx:select(items, opts)` | Open a nested selection page. `opts` holds `title`, `on_select`, `multi_select` and `on_cancel`. |
-| `ctx:update(items)` | Replace the active list. Returns `false` when this context's page is no longer visible. |
-| `ctx:start_async_task(job_id, abort_fn?)` | Track a running Neovim job. Comet stops it with `jobstop` by default. |
-| `ctx:terminal(job_id, opts?)` | Accept line input for that job from the output panel, and focus the panel. See the options below. |
-| `ctx:done(job_id?)` / `ctx:error(job_id?)` | Set the task result. Pass the job ID when a stopped job can finish after a newer one. |
-| `ctx:set_status(status)` | Set the status in the output title. |
-| `ctx:command(opts)` | Open a command-entry page. See below. |
+The [API reference](docs/reference/api.md#context-methods) lists each method of `ctx` and the options of `ctx:select()`.
 
 Submenu items are strings, or tables with `name` and optional `desc` and `icon`.
 `ctx:select()` calls `on_select(item, child_ctx)`.
 With `multi_select = true`, `<Tab>` marks items, and `<CR>` calls `on_select(items, child_ctx)` with the marked items.
 `<Esc>` or `q` on the page calls `on_cancel()`.
 
-| `ctx:terminal` option | Use |
-| --- | --- |
-| `on_input(text)` | Send a line by another transport than `chansend`. |
-| `prompt` | Input prompt. Default `stdin> `. |
-| `abort_fn(job_id, ctx)` | Stop function, when no `ctx:start_async_task()` tracks the job yet. |
+The [API reference](docs/reference/api.md#terminal-options) lists the options of `ctx:terminal()`.
 
 For an interactive job:
 
@@ -136,12 +121,7 @@ ctx:start_async_task(job_id)
 
 `ctx:command(opts)` opens a transient page with free text input and completion.
 
-| Option | Use |
-| --- | --- |
-| `complete(request, reply)` | Required. Compute suggestions and call `reply(items, error)`. Return a function to cancel obsolete work. |
-| `submit(text, ctx)` | Required. Run the submitted input. |
-| `title` | Page title. Default `Command`. |
-| `initial` | Transient initial input, such as a command prefix. |
+The [API reference](docs/reference/api.md#command-entry-options) lists the options of `ctx:command()`.
 
 - The request holds `text` and a zero-based UTF-8 byte `cursor`.
 - Each suggestion holds `label`, replacement `text`, and optional `start` and `finish`.
@@ -215,16 +195,7 @@ require("comet").setup({
 Options passed to `open(commands, opts)` override them for that call.
 `setup()` is optional.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `session_id` | `"Comet"` | Namespace for remembered UI state, output and tasks. |
-| `root_title` | `session_id` | Title of the root page. |
-| `insert_mode` | `true` | Start in insert mode when the palette opens. |
-| `block_while_running` | `true` | Block a new action on a page while its task runs. |
-| `remember_page` | `true` | Restore the page stack, selection and query on reopen. A nested page returns only when the command names are the same, in the same order. |
-| `show_icons` | `true` | Show item icons. |
-| `default_icon` | unset | Icon for an item without its own icon. |
-| `output_rules` | `{}` | Color rules for output lines. See [Output colors](#output-colors). |
+The [API reference](docs/reference/api.md#options) lists each option with its default.
 
 `setup()` and `open()` raise an error for an unknown option or a value of the wrong type.
 The error names the option, such as `comet: opts.show_icon: unknown option`.

@@ -1,11 +1,11 @@
 -- Centralized state management and type definitions for Comet.nvim
 
 ---@class CometCommand
----@field name string Display name of the item
----@field icon? string Icon to display
----@field icon_hl? string Highlight group for the icon (default "String")
----@field desc? string Text that the filter also searches
----@field action fun(ctx: CometCtx) Callback executed when selected
+---@field name string Required. Name in the list.
+---@field icon? string Icon before the name.
+---@field icon_hl? string Highlight group of the icon. Default `String`.
+---@field desc? string Text that the filter also searches.
+---@field action fun(ctx: CometCtx) Required. Runs when the user selects the command.
 
 ---@class CometMenuItem
 ---@field name string Display name of the item
@@ -18,18 +18,18 @@
 ---@alias CometItem string|CometMenuItem|CometCommand
 
 ---@class CometOutputRule
----@field pattern string Vim regular expression; it matches case.
----@field highlight string Highlight group for a line that matches.
+---@field pattern string Vim regular expression. It matches case, unless it holds `\c`.
+---@field highlight string Highlight group of a line that matches.
 
 ---@class CometOpts
----@field session_id? string Title for the left panel
----@field root_title? string Optional title for the root page (defaults to session_id)
----@field insert_mode? boolean Automatically enter insert mode
----@field block_while_running? boolean Prevent executing new commands while running
----@field remember_page? boolean Remember sub-page, selection, and query across sessions
----@field show_icons? boolean Show command icons in the list
----@field default_icon? string Icon used when an item has none
----@field output_rules? CometOutputRule[] Output color rules, tried before the built-in rules
+---@field session_id? string Namespace for remembered UI state, output and tasks.
+---@field root_title? string Title of the root page. Without it, the title is `session_id`.
+---@field insert_mode? boolean Start in insert mode when the palette opens.
+---@field block_while_running? boolean Block a new action on a page while its task runs.
+---@field remember_page? boolean Restore the page stack, selection and query on reopen. A nested page returns only when the command names are the same, in the same order.
+---@field show_icons? boolean Show item icons.
+---@field default_icon? string Icon for an item without its own icon.
+---@field output_rules? CometOutputRule[] Color rules for output lines. Comet tries them before the built-in rules.
 
 ---@class RunningTaskInfo
 ---@field abort_fn fun()|nil Function to call to signal the task to stop

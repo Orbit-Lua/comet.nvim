@@ -93,7 +93,8 @@ Keep project-specific commands and behavior in the consuming plugin.
 ## Validation
 
 - Load the `code-quality` skill before you change code.
-- Run `just check-files` after you change a file that is not Lua. It needs Nix, which pins its tools, so `just all` leaves it out for Windows.
+- Run `just check-files` after you change a public annotation or a file that is not Lua. It needs Nix, which pins its tools, so `just all` leaves it out for Windows.
+- Run `just reference` after you change an annotation of a public class or a default option. `just check-files` fails while `docs/reference/` is stale.
 - Run `just fmt` to format the Lua files and `just fmt-files` to format the others.
 - When you add a file in a new language, add its formatter and its linter to `scripts/check-files.sh`.
 

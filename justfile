@@ -1,7 +1,7 @@
 set shell := ["sh", "-cu"]
 set windows-shell := ["cmd.exe", "/d", "/c"]
 
-lua_paths := "lua plugin tests docs/demo"
+lua_paths := "lua plugin tests scripts docs/demo"
 format_paths := lua_paths + " .luacheckrc"
 
 # Check formatting and lint, then run the specs
@@ -23,6 +23,11 @@ lint:
 [unix]
 check-files:
     scripts/check-files.sh
+
+# Write docs/reference/ from the annotations, with tools that Nix pins
+[unix]
+reference:
+    scripts/check-files.sh --reference
 
 # Format the files that are not Lua
 [unix]

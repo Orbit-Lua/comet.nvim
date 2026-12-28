@@ -1,14 +1,14 @@
 #!/usr/bin/env nix-shell
 #!nix-shell -i bash --pure
 #!nix-shell -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/7dcdd87373d72e7a2173e4db02e20d3d7f495cfd.tar.gz
-#!nix-shell -p actionlint git just rumdl shellcheck shfmt taplo yamlfmt yamllint
+#!nix-shell -p actionlint git just lua-language-server neovim-unwrapped rumdl shellcheck shfmt taplo yamlfmt yamllint
 # shellcheck shell=bash
 #
 # Check the tracked files that are not Lua. The header pins each tool.
 #
-# Usage: scripts/check-files.sh [--fix]
+# Usage: scripts/check-files.sh [--fix | --reference]
 #
-# --fix formats the files instead.
+# --fix formats the files instead. --reference writes docs/reference/ instead.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export RUST_LOG=warn # Taplo otherwise logs each file.
@@ -24,6 +24,8 @@ files() {
   fi
 }
 
+reference=(nvim --headless --clean -i NONE --cmd "set rtp^=$PWD" -l scripts/reference.lua)
+
 files '*.md' && markdown=("${FILES[@]}")
 files '*.sh' && shell=("${FILES[@]}")
 files '*.yml' .yamlfmt && yaml=("${FILES[@]}")
@@ -36,8 +38,10 @@ if [[ ${1:-} == --fix ]]; then
   taplo fmt "${toml[@]}"
   just --unstable --fmt
   exit
+elif [[ ${1:-} == --reference ]]; then
+  exec "${reference[@]}"
 elif (($#)); then
-  echo "usage: scripts/check-files.sh [--fix]" >&2
+  echo "usage: scripts/check-files.sh [--fix | --reference]" >&2
   exit 2
 fi
 
@@ -60,5 +64,6 @@ run actionlint
 run taplo fmt --check "${toml[@]}"
 run taplo lint "${toml[@]}"
 run just --unstable --fmt --check
+run "${reference[@]}" --check
 
 exit "$failed"

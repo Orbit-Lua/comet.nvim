@@ -12,7 +12,7 @@ fmt:
 
 lint:
 	echo "===> Linting"
-	$(LUACHECK) lua plugin tests docs/demo
+	$(LUACHECK) lua plugin tests scripts docs/demo
 
 test:
 	just test
