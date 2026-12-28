@@ -69,19 +69,6 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Push only after the user approves that push. A push is public and starts pipelines.
 - Preserve unrelated working-tree changes.
 
-## Releases
-
-- Version releases with [Semantic Versioning 2.0.0](https://semver.org/).
-- Name each release tag with the bare version, such as `1.2.3`. If the repo already uses a tag prefix, such as `v`, keep it.
-- When you create a changelog, use [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) format. Keep the format of an existing changelog.
-- Release in this order:
-  1. Update the version files and the changelog in one commit, such as `chore(release): prepare 1.2.3`.
-  2. Push the commit to the default branch.
-  3. Wait until the branch pipeline of that commit passes. The tag pipeline runs no checks.
-  4. Tag that commit with an annotated tag: `git tag -a 1.2.3 -m "Release 1.2.3" <commit>`. Tag a release candidate as `1.2.3-rc.1`.
-  5. Push the tag alone: `git push origin 1.2.3`. The tag pipeline creates the release and publishes any package.
-- Push the commit and the tag in separate pushes. Do not use `git push --follow-tags`. One push starts two overlapping pipelines, and a single runner queues the tag pipeline.
-
 ## Tests
 
 - Add a test to the repo only when it guards behavior that no existing test covers.
@@ -132,20 +119,12 @@ Keep project-specific commands and behavior in the consuming plugin.
 - Update dispatch references, dependencies, release gates, required check contexts and badges together when renaming CI artifacts.
 - Propagate command failures.
 - Count a missing prerequisite or skipped required coverage as a failure. A skipped check otherwise reports success.
-- Run the checks in branch and pull request pipelines, never in tag pipelines. A tag pipeline builds and smoke-tests any package, publishes it, and then creates the release. The branch pipeline already checked the tagged commit.
-- Start each release job with a check that the tagged commit is on the default branch. A tag can point at a commit that no branch pipeline checked.
-- Match release jobs to the tag format of the version, such as `/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/`.
-- Protect the release tags. Only protected refs can read the release credentials.
-- A tag pipeline uses the CI config of the tagged commit. Merge a CI change to the default branch before you tag.
 - After you change these rules, audit the repo against them.
 - Validate changes locally. Then verify the required CI on the pushed commit. The CI environment differs from the local one.
 - Set a time limit for each job, such as `timeout-minutes` or `timeout`. A hung job otherwise holds a runner until the host limit.
 - Report each uncovered contract and each unavailable check.
 - Run the checks in a workflow on `pull_request` and on `push` to branches.
 - In a workflow with a `paths` filter, include each local action and each reusable workflow that the workflow uses. A change to one of them then starts the workflow.
-- Run the release in a separate workflow on `push` of tags that match `[0-9]+.[0-9]+.[0-9]+`. GitHub tag filters are globs, such as `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-*`.
-- Check out release jobs with `fetch-depth: 0`, so that the ancestry check sees the default branch.
-- Keep release secrets in an environment that allows only the release tags. Protect the tags with a tag ruleset.
 - CI runs `just all` on Linux and Windows. Its Linux matrix holds the minimum Neovim version of `README.md`.
 - Pin each CI test dependency to a commit. Pin telemetry.lua to the commit of its release tag.
 
